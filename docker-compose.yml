@@ -10,19 +10,18 @@ services:
       - pg_data:/var/lib/postgresql/data
       - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U vyshbuild -d postgres"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U vyshbuild -d analyze_db"]
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 20
 
   store:
     build: ./store
     container_name: vb-store
+    restart: on-failure
     depends_on:
       postgres:
         condition: service_healthy
-    environment:
-      STORE_DB_URL: postgresql://vyshbuild:vyshbuild@postgres:5432/store_db
     volumes:
       - store_files:/data/files
     ports:

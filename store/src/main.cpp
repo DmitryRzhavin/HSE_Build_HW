@@ -1,33 +1,19 @@
-#include <string>
-#include <string_view>
-
+#include <userver/clients/dns/component.hpp>
 #include <userver/components/minimal_server_component_list.hpp>
-#include <userver/http/content_type.hpp>
-#include <userver/server/handlers/http_handler_base.hpp>
+#include <userver/storages/postgres/component.hpp>
+#include <userver/testsuite/testsuite_support.hpp>
 #include <userver/utils/daemon_run.hpp>
 
-namespace vyshbuild::store {
-
-class HealthHandler final : public userver::server::handlers::HttpHandlerBase {
- public:
-  static constexpr std::string_view kName = "handler-health";
-
-  using HttpHandlerBase::HttpHandlerBase;
-
-  std::string HandleRequest(
-      userver::server::http::HttpRequest& request,
-      userver::server::request::RequestContext&) const override {
-    request.GetHttpResponse().SetContentType(
-        userver::http::content_type::kApplicationJson);
-    return R"({"service":"store","status":"ok"})";
-  }
-};
-
-}  // namespace vyshbuild::store
+#include "handlers.hpp"
 
 int main(int argc, char* argv[]) {
   const auto component_list =
       userver::components::MinimalServerComponentList()
-          .Append<vyshbuild::store::HealthHandler>();
+          .Append<vyshbuild::store::HealthHandler>()
+          .Append<vyshbuild::store::FilePutHandler>()
+          .Append<vyshbuild::store::FileGetHandler>()
+          .Append<userver::components::Postgres>("store-database")
+          .Append<userver::components::TestsuiteSupport>()
+          .Append<userver::clients::dns::Component>();
   return userver::utils::DaemonMain(argc, argv, component_list);
 }

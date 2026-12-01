@@ -18,7 +18,24 @@ components_manager:
           file_path: '@stderr'
           level: info
           overflow_behavior: discard
+    dns-client:
+      fs-task-processor: fs-task-processor
+    testsuite-support:
+    store-database:
+      dbconnection: 'postgresql://vyshbuild:vyshbuild@postgres:5432/store_db'
+      blocking_task_processor: fs-task-processor
+      dns_resolver: async
+
     handler-health:
       path: /health
+      method: GET
+      task_processor: main-task-processor
+    handler-files-put:
+      path: /files
+      method: PUT
+      task_processor: main-task-processor
+      max_request_size: 62914560
+    handler-files-get:
+      path: /files/{id}
       method: GET
       task_processor: main-task-processor
