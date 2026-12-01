@@ -1,5 +1,8 @@
+analyze/build/
 build/
-*.o
-.vscode/
 .env
+gateway/build/
+*.o
 storage_data/
+store/build/
+.vscode/

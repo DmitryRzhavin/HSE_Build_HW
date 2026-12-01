@@ -1,0 +1,2 @@
+CREATE DATABASE store_db;
+CREATE DATABASE analyze_db;
