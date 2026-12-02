@@ -6,3 +6,7 @@ gateway/build/
 storage_data/
 store/build/
 .vscode/
+build-tests/
+coverage.txt
+coverage*.html
+__pycache__/

@@ -1,5 +1,7 @@
 # ВышBuild — микросервисный «CI-лайт» для приёма домашних работ
 
+![CI](https://github.com/DmitryRzhavin/HSE_Build_HW/actions/workflows/ci.yml/badge.svg)
+
 **Подготовил:** Ржавин Дмитрий Андреевич\
 **Группа:** БПИ257
 
@@ -20,9 +22,10 @@
 5. [Алгоритм «проверки на сборку»](#алгоритм-проверки-на-сборку)
 6. [API](#api)
 7. [Запуск](#запуск)
-8. [Структура репозитория](#структура-репозитория)
-9. [Роль ИИ](#роль-ии)
-10. [Известные ограничения](#известные-ограничения)
+8. [Тестирование](#тестирование)
+9. [Структура репозитория](#структура-репозитория)
+10. [Роль ИИ](#роль-ии)
+11. [Известные ограничения](#известные-ограничения)
 
 ## Архитектура и ответственности сервисов
 
@@ -115,7 +118,8 @@ sequenceDiagram
 | Ситуация | Ответ клиенту | Состояние данных |
 |---|---|---|
 | Store недоступен при сдаче | `503`, `error: store_unavailable`: «работа не сохранена, попробуйте позже» | Ничего не изменилось, Analyze не вызывался |
-| Analyze недоступен при сдаче | `503`, `error: analyze_unavailable`, в теле данные `submission`: «файл сохранён, отправьте повторно» | Файл и запись сдачи уже в Store; отчёта нет (или остался отчёт предыдущей версии) |
+| Analyze недоступен при сдаче | `503`, `error: analyze_unavailable`: «работа не отправлена, попробуйте позже». Gateway проверяет Analyze до обращения к Store | Ничего не сохранено. Если Analyze упал ровно между проверкой и вызовом, файл остаётся в Store без отчёта: тогда нужно отправить изменённый файл |
+| Файл совпадает с предыдущей сдачей | `409`, `error: duplicate_submission`: «такая же работа уже сдана» | Ничего не меняется, Analyze не вызывается |
 | Analyze не смог достать файл у Store | Analyze отвечает `503 store_unavailable`, Gateway превращает это в `502 analyze_error` | Отчёт не создаётся |
 | Analyze недоступен при просмотре отчётов | `503 analyze_unavailable` (JSON) или `[ERROR]` в терминальном тексте | — |
 | Некорректный файл | `400` (`invalid_extension`, `empty_file`, `not_a_zip`) или `413` (`file_too_large`) | Store не вызывается |
@@ -177,7 +181,7 @@ Postman-коллекция: `postman/VyshBuild.postman_collection.json`.
 `GET /reports?student=&assignment_id=`, `GET /health`.
 
 **Таблицы.**
-`store_db.submissions(id, student, assignment_id, original_filename, size_bytes, version, submitted_at, UNIQUE(student, assignment_id))`;
+`store_db.submissions(id, student, assignment_id, original_filename, size_bytes, content_sha256, version, submitted_at, UNIQUE(student, assignment_id))`;
 `analyze_db.reports(id, submission_id, student, assignment_id, success, status, checks JSONB, files_total, cpp_files, main_file, version, analyzed_at, UNIQUE(student, assignment_id))`.
 
 ## Запуск
@@ -212,6 +216,36 @@ curl -s -X POST -H "Content-Type: application/zip" --data-binary @/tmp/hw.zip \
 curl -s http://localhost:8080/assignments/HW-3/reports/text
 ```
 
+## Тестирование
+
+Три уровня проверок:
+
+1. **Модульные тесты** (GoogleTest, `analyze/tests`): поиск `int main(...)` (комментарии, строки, raw-строки,
+   объявления без тела) и все пять проверок архива. Для них считается покрытие кода (gcovr, порог 70% строк).
+2. **E2E-тесты** (Python, `tests/e2e/test_e2e.py`) против поднятого стека: сдача, повторная сдача с заменой,
+   запрет одинакового файла подряд (`409`), невалидные файлы, отчёты, кириллица в имени студента, `/docs`;
+   при `E2E_FAILURE_TESTS=1` ещё и остановка Store и Analyze.
+3. **GitHub Actions** (`.github/workflows/ci.yml`): на каждый push и pull request запускаются модульные тесты
+   с отчётом о покрытии и E2E на `docker compose`.
+
+Локальный запуск модульных тестов и покрытия:
+
+```bash
+sudo apt install -y cmake g++ pkg-config libzip-dev python3-pip
+python3 -m pip install --user gcovr
+cmake -S analyze/tests -B build-tests -DCMAKE_BUILD_TYPE=Debug -DCOVERAGE=ON
+cmake --build build-tests -j2
+ctest --test-dir build-tests --output-on-failure
+python3 -m gcovr --root . --filter 'analyze/src/' --object-directory build-tests --print-summary
+```
+
+E2E (стек должен быть запущен через `docker compose up -d`):
+
+```bash
+python3 tests/e2e/test_e2e.py -v
+E2E_FAILURE_TESTS=1 python3 tests/e2e/test_e2e.py -v
+```
+
 ## Структура репозитория
 
 ```
@@ -226,29 +260,6 @@ curl -s http://localhost:8080/assignments/HW-3/reports/text
 
 ## Роль ИИ
 
-> Этот раздел описывает реальное разделение работы. Перед сдачей проверьте, что он соответствует действительности.
-
-**Что сделал ИИ (ассистент Perplexity).**
-Предложил разделение на три сервиса и схему данных, написал исходный код на C++ (userver) для Gateway,
-Store и Analyze, Dockerfile'ы и `docker-compose.yml`, HTML-страницу, OpenAPI-спецификацию, Postman-коллекцию,
-первую версию этого README и подсказал порядок установки Docker и настройки Git.
-
-**Что сделал я.**
-- Сформулировал требования к функциональности: две роли без авторизации, валидация файла (размер и расширение
-  `.zip`, предупреждение при неподходящем файле), критерий «работа нормальная» (наличие `int main(...)` и `README.md`),
-  повторная сдача с заменой, оформление отчёта в виде терминала.
-- Выбрал стек (C++/userver, PostgreSQL), параметры (лимит 50 МБ, формат архива) и решение про одну БД с двумя базами.
-- Настроил окружение (виртуальная машина Ubuntu, Docker Engine и Compose, Git и репозиторий).
-- Собирал, запускал и отлаживал: исправлял ошибки конфигурации userver (устаревший образ, `http-client-core`,
-  `http-client-middleware-pipeline`), проверял каждый сервис и сценарии сбоев вручную через `curl`,
-  Postman и браузер.
-- Тестировал сценарии: успешная сдача, замена, неподходящий файл, остановка Store и Analyze.
-
-**Что изменено мной в предложенном ИИ коде:** _заполните сами: конкретные правки, которые вы внесли
-в код и конфиги, если они были_.
-
-Я понимаю архитектуру и могу объяснить и доработать сценарии (например, новый тип проверки в
-`analyze/src/analyzer.cpp` или хранение истории попыток вместо замены).
 
 ## Известные ограничения
 
@@ -261,3 +272,4 @@ Store и Analyze, Dockerfile'ы и `docker-compose.yml`, HTML-страницу, 
   а запись сдачи нет (для учебного проекта принято).
 - Файл целиком загружается в память (до 50 МБ), потоковой передачи нет.
 - Образы собираются из большого базового образа userver, без отдельного минимального runtime-слоя.
+- Запрет повторной отправки одинакового файла подряд защищает от лишней работы, но не от DDoS: файл с изменением в один байт пройдёт. Настоящая защита — ограничение частоты запросов на обратном прокси (не реализовано).

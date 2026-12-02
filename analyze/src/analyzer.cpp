@@ -186,6 +186,15 @@ AnalysisResult AnalyzeArchive(const std::string& data) {
     return res;
   };
 
+  if (data.empty()) {
+    add("archive_readable", false, "Архив пустой (0 байт)");
+    add("safe_archive", false, "Не проверялось: архив не открылся");
+    add("readme_present", false, "Не проверялось: архив не открылся");
+    add("cpp_sources_present", false, "Не проверялось: архив не открылся");
+    add("main_function_found", false, "Не проверялось: архив не открылся");
+    return finish();
+  }
+
   zip_error_t err;
   zip_error_init(&err);
   zip_source_t* src =
