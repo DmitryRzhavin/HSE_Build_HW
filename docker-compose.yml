@@ -39,6 +39,21 @@ services:
     ports:
       - "8082:8080"
 
+  gateway:
+    build: ./gateway
+    container_name: vb-gateway
+    restart: on-failure
+    depends_on:
+      store:
+        condition: service_started
+      analyze:
+        condition: service_started
+    environment:
+      STORE_URL: http://store:8080
+      ANALYZE_URL: http://analyze:8080
+    ports:
+      - "8080:8080"
+
 volumes:
   pg_data:
   store_files:

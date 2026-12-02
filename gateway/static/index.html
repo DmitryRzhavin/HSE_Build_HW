@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="ru">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ВышBuild</title>
+    <style>
+        :root {
+            --bg: #0b0f14;
+            --panel: #121820;
+            --line: #263040;
+            --fg: #d5dde8;
+            --dim: #8b97a8;
+            --green: #3fb950;
+            --red: #f85149;
+            --yellow: #e3b341;
+            --blue: #58a6ff;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--fg);
+            font: 15px/1.5 "JetBrains Mono", "Fira Code", Consolas, "DejaVu Sans Mono", monospace;
+        }
+
+        main {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 32px 20px 60px;
+        }
+
+        h1 {
+            font-size: 30px;
+            margin: 0 0 4px;
+        }
+
+        h1 span {
+            color: var(--green);
+        }
+
+        h2 {
+            font-size: 18px;
+            margin: 0 0 8px;
+        }
+
+        .tagline {
+            color: var(--dim);
+            margin-bottom: 28px;
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 18px;
+        }
+
+        .roles {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        button {
+            font: inherit;
+            cursor: pointer;
+            color: var(--fg);
+            background: #1a2330;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 12px 16px;
+        }
+
+        button:hover:not(:disabled) {
+            border-color: var(--green);
+        }
+
+        button:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+
+        button.primary {
+            background: #1f6f3a;
+            border-color: #2ea043;
+        }
+
+        .role-btn {
+            padding: 28px 16px;
+            font-size: 18px;
+            text-align: left;
+        }
+
+        .role-btn small {
+            display: block;
+            color: var(--dim);
+            font-size: 13px;
+            margin-top: 6px;
+        }
+
+        label {
+            display: block;
+            margin: 14px 0 6px;
+            color: var(--dim);
+            font-size: 13px;
+        }
+
+        input,
+        select {
+            width: 100%;
+            font: inherit;
+            color: var(--fg);
+            background: #0d131b;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 10px 12px;
+        }
+
+        .box {
+            margin-top: 12px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--yellow);
+            color: var(--yellow);
+            background: rgba(227, 179, 65, .08);
+        }
+
+        .box.err {
+            border-color: var(--red);
+            color: var(--red);
+            background: rgba(248, 81, 73, .08);
+        }
+
+        .box.ok {
+            border-color: var(--green);
+            color: var(--green);
+            background: rgba(63, 185, 80, .08);
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+            flex-wrap: wrap;
+        }
+
+        .hint {
+            color: var(--dim);
+            font-size: 13px;
+            margin-top: 6px;
+        }
+
+        pre.term {
+            background: #05080c;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 16px;
+            overflow: auto;
+            white-space: pre;
+            font-size: 13px;
+            line-height: 1.45;
+            color: #c9d1d9;
+            min-height: 100px;
+            margin: 0;
+        }
+
+        pre.term .g {
+            color: #3fb950;
+        }
+
+        pre.term .r {
+            color: #f85149;
+        }
+
+        pre.term .b {
+            color: #58a6ff;
+        }
+
+        pre.term .d {
+            color: #6e7b8b;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        @media (max-width: 600px) {
+            .roles {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>Выш<span>Build</span></h1>
+        <div class="tagline">Если зелёное — можно спать.</div>
+
+        <section id="screen-role" class="screen">
+            <div class="card">
+                <h2>Кто вы?</h2>
+                <div class="hint">Регистрации нет — просто выберите роль.</div>
+                <div class="roles" style="margin-top:16px">
+                    <button class="role-btn" id="role-student">Студент<small>загрузить работу на
+                            проверку</small></button>
+                    <button class="role-btn" id="role-teacher">Преподаватель<small>посмотреть отчёты по
+                            заданию</small></button>
+                </div>
+            </div>
+        </section>
+
+        <section id="screen-student" class="screen" hidden>
+            <div class="card">
+                <h2>Сдача работы</h2>
+                <label for="student">Кто сдаёт (ФИО или логин)</label>
+                <input id="student" maxlength="100" placeholder="Иванов Иван">
+                <label for="assignment">Задание</label>
+                <select id="assignment">
+                    <option>HW-1</option>
+                    <option>HW-2</option>
+                    <option selected>HW-3</option>
+                    <option>HW-4</option>
+                    <option>HW-5</option>
+                </select>
+                <label for="file">Архив с исходниками (.zip, до 50 МБ)</label>
+                <input id="file" type="file" accept=".zip,application/zip">
+                <div class="hint" id="file-info"></div>
+                <div class="box" id="file-warn" hidden></div>
+                <div class="box err" id="send-error" hidden></div>
+                <div class="box ok" id="send-ok" hidden></div>
+                <div class="row">
+                    <button class="primary" id="send" disabled>Отправить на проверку</button>
+                    <button id="student-back">← К выбору роли</button>
+                </div>
+            </div>
+            <div class="card" id="student-report-card" hidden>
+                <h2>Результат проверки</h2>
+                <pre class="term" id="student-term"></pre>
+            </div>
+        </section>
+
+        <section id="screen-teacher" class="screen" hidden>
+            <div class="card">
+                <h2>Отчёты по заданию</h2>
+                <label for="t-assignment">Задание</label>
+                <select id="t-assignment">
+                    <option>HW-1</option>
+                    <option>HW-2</option>
+                    <option selected>HW-3</option>
+                    <option>HW-4</option>
+                    <option>HW-5</option>
+                </select>
+                <div class="box err" id="teacher-error" hidden></div>
+                <div class="row">
+                    <button class="primary" id="load-reports">Показать отчёты</button>
+                    <button id="teacher-back">← К выбору роли</button>
+                </div>
+            </div>
+            <div class="card" id="teacher-report-card" hidden>
+                <pre class="term" id="teacher-term"></pre>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const MAX_SIZE = 50 * 1024 * 1024;
+        const $ = (id) => document.getElementById(id);
+        const enc = encodeURIComponent;
+
+        function show(id) {
+            document.querySelectorAll('.screen').forEach((s) => { s.hidden = (s.id !== id); });
+            window.scrollTo(0, 0);
+        }
+
+        function fmtSize(b) {
+            if (b < 1024) return b + ' Б';
+            if (b < 1048576) return (b / 1024).toFixed(1) + ' КБ';
+            return (b / 1048576).toFixed(1) + ' МБ';
+        }
+
+        function paint(el, text) {
+            el.textContent = '';
+            for (const line of text.split('\n')) {
+                const span = document.createElement('span');
+                span.textContent = line + '\n';
+                if (line.startsWith('[ OK ]') || line.includes('[+] ')) span.className = 'g';
+                else if (line.startsWith('[FAIL]') || line.includes('[-] ')) span.className = 'r';
+                else if (line.startsWith('$')) span.className = 'b';
+                else if (line.startsWith('====') || line.startsWith('----')) span.className = 'd';
+                el.appendChild(span);
+            }
+        }
+
+        function fileProblem(f) {
+            if (!f) return null;
+            if (!/\.zip$/i.test(f.name)) return 'Файл «' + f.name + '» не подходит: нужен архив с расширением .zip.';
+            if (f.size === 0) return 'Размер файла не подходит: 0 КБ — архив пустой.';
+            if (f.size > MAX_SIZE) return 'Размер файла не подходит: ' + fmtSize(f.size) + '. Максимум — 50 МБ.';
+            return null;
+        }
+
+        function refreshForm() {
+            const f = $('file').files[0];
+            const problem = fileProblem(f);
+            const warn = $('file-warn');
+            warn.hidden = !problem;
+            warn.textContent = problem ? '⚠ ' + problem : '';
+            $('file-info').textContent = (f && !problem) ? f.name + ' · ' + fmtSize(f.size) : '';
+            $('send').disabled = !($('student').value.trim() && f && !problem);
+        }
+
+        async function loadTerminal(assignment, student, target) {
+            let url = '/assignments/' + enc(assignment) + '/reports/text';
+            if (student) url += '?student=' + enc(student);
+            const resp = await fetch(url);
+            paint(target, await resp.text());
+        }
+
+        async function sendWork() {
+            const student = $('student').value.trim();
+            const assignment = $('assignment').value;
+            const file = $('file').files[0];
+            $('send-error').hidden = true;
+            $('send-ok').hidden = true;
+            $('send').disabled = true;
+            $('send').textContent = 'Проверяем…';
+            try {
+                const url = '/submissions?student=' + enc(student) + '&assignment_id=' + enc(assignment)
+                    + '&filename=' + enc(file.name);
+                const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: file });
+                const data = await resp.json().catch(() => null);
+                if (!resp.ok) {
+                    const box = $('send-error');
+                    box.hidden = false;
+                    box.textContent = '✖ ' + (data && data.message ? data.message : 'Ошибка ' + resp.status);
+                } else {
+                    const replaced = data.submission && data.submission.replaced;
+                    const box = $('send-ok');
+                    box.hidden = false;
+                    box.textContent = replaced
+                        ? '✔ Работа принята повторно: предыдущая версия заменена (попытка ' + data.submission.version + ').'
+                        : '✔ Работа принята и проверена.';
+                    $('student-report-card').hidden = false;
+                    await loadTerminal(assignment, student, $('student-term'));
+                }
+            } catch (e) {
+                const box = $('send-error');
+                box.hidden = false;
+                box.textContent = '✖ Сервер недоступен. Попробуйте позже.';
+            } finally {
+                $('send').textContent = 'Отправить на проверку';
+                refreshForm();
+            }
+        }
+
+        async function loadReports() {
+            $('teacher-error').hidden = true;
+            const assignment = $('t-assignment').value;
+            try {
+                const resp = await fetch('/assignments/' + enc(assignment) + '/reports/text');
+                const text = await resp.text();
+                $('teacher-report-card').hidden = false;
+                paint($('teacher-term'), text);
+                if (!resp.ok) {
+                    $('teacher-error').hidden = false;
+                    $('teacher-error').textContent = '✖ Не удалось получить отчёты (код ' + resp.status + ').';
+                }
+            } catch (e) {
+                $('teacher-error').hidden = false;
+                $('teacher-error').textContent = '✖ Сервер недоступен. Попробуйте позже.';
+            }
+        }
+
+        $('role-student').onclick = () => show('screen-student');
+        $('role-teacher').onclick = () => show('screen-teacher');
+        $('student-back').onclick = () => show('screen-role');
+        $('teacher-back').onclick = () => show('screen-role');
+        $('file').onchange = refreshForm;
+        $('student').oninput = refreshForm;
+        $('send').onclick = sendWork;
+        $('load-reports').onclick = loadReports;
+        refreshForm();
+    </script>
+</body>
+
+</html>

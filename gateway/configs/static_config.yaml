@@ -1,0 +1,49 @@
+components_manager:
+  task_processors:
+    main-task-processor:
+      worker_threads: 2
+    fs-task-processor:
+      worker_threads: 2
+  default_task_processor: main-task-processor
+
+  components:
+    server:
+      listener:
+        port: 8080
+        task_processor: main-task-processor
+    logging:
+      fs-task-processor: fs-task-processor
+      loggers:
+        default:
+          file_path: '@stderr'
+          level: info
+          overflow_behavior: discard
+    dns-client:
+      fs-task-processor: fs-task-processor
+    testsuite-support:
+    http-client-middleware-pipeline:
+    http-client-core:
+      fs-task-processor: fs-task-processor
+    http-client:
+
+    handler-index:
+      path: /
+      method: GET
+      task_processor: main-task-processor
+    handler-health:
+      path: /health
+      method: GET
+      task_processor: main-task-processor
+    handler-submit:
+      path: /submissions
+      method: POST
+      task_processor: main-task-processor
+      max_request_size: 62914560
+    handler-reports-json:
+      path: /assignments/{assignment_id}/reports
+      method: GET
+      task_processor: main-task-processor
+    handler-reports-text:
+      path: /assignments/{assignment_id}/reports/text
+      method: GET
+      task_processor: main-task-processor
