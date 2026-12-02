@@ -354,7 +354,9 @@
             } catch (e) {
                 const box = $('send-error');
                 box.hidden = false;
-                box.textContent = '✖ Сервер недоступен. Попробуйте позже.';
+                box.className = resp.status === 409 ? 'box' : 'box err';
+                const icon = resp.status === 409 ? '⚠ ' : '✖ ';
+                box.textContent = icon + (data && data.message ? data.message : 'Ошибка ' + resp.status);
             } finally {
                 $('send').textContent = 'Отправить на проверку';
                 refreshForm();

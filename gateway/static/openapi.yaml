@@ -81,6 +81,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '409':
+          description: Такая же работа уже сдана (файл совпадает с предыдущей отправкой), ничего не изменено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '413':
           description: Файл больше 50 МБ
           content:

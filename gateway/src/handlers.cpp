@@ -251,6 +251,14 @@ std::string SubmitHandler::HandleRequest(
     return Fail(request, Status(413), "file_too_large",
                 "Размер файла не подходит: максимум 50 МБ");
 
+  // Шаг 0. Быстрая проверка Analyze: если он недоступен, ничего не сохраняем.
+  const Upstream analyze_alive = Get(analyze_url() + "/health");
+  if (!analyze_alive.reachable || analyze_alive.status != 200) {
+    return Fail(request, HttpStatus::kServiceUnavailable, "analyze_unavailable",
+                "Сервис анализа недоступен. Работа не отправлена, "
+                "попробуйте позже.");
+  }
+
   // Шаг 1. Store: сохранить файл и учесть сдачу.
   const std::string store_endpoint =
       store_url() + "/files?student=" + PercentEncode(student) +

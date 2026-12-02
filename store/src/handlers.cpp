@@ -10,6 +10,7 @@
 #include <stdexcept>
 #include <tuple>
 
+#include <userver/crypto/hash.hpp>
 #include <userver/formats/json/serialize.hpp>
 #include <userver/formats/json/value_builder.hpp>
 #include <userver/http/content_type.hpp>
@@ -27,12 +28,17 @@ using userver::server::http::HttpRequest;
 using userver::server::http::HttpStatus;
 using userver::storages::postgres::ClusterHostType;
 
+const userver::storages::postgres::Query kSelectHashForUpdate{
+    "SELECT content_sha256 FROM submissions "
+    "WHERE student = $1 AND assignment_id = $2 FOR UPDATE"};
+
 const userver::storages::postgres::Query kUpsertSubmission{R"(
-INSERT INTO submissions (student, assignment_id, original_filename, size_bytes, version, submitted_at)
-VALUES ($1, $2, $3, $4, 1, now())
+INSERT INTO submissions (student, assignment_id, original_filename, size_bytes, content_sha256, version, submitted_at)
+VALUES ($1, $2, $3, $4, $5, 1, now())
 ON CONFLICT (student, assignment_id) DO UPDATE SET
     original_filename = EXCLUDED.original_filename,
     size_bytes        = EXCLUDED.size_bytes,
+    content_sha256    = EXCLUDED.content_sha256,
     version           = submissions.version + 1,
     submitted_at      = now()
 RETURNING id, version,
@@ -136,12 +142,26 @@ std::string FilePutHandler::HandleRequest(
     return Fail(request, HttpStatus::kBadRequest, "not_a_zip",
                 "Содержимое файла не похоже на zip-архив");
 
+  const std::string content_sha256 = userver::crypto::hash::Sha256(body);
+
   auto transaction = pg_cluster_->Begin(
       "vb_put_submission", ClusterHostType::kMaster, {});
 
+  // Запрет повторной отправки того же файла подряд.
+  const auto existing =
+      transaction.Execute(kSelectHashForUpdate, student, assignment_id);
+  if (!existing.IsEmpty() &&
+      existing.AsSingleRow<std::string>() == content_sha256) {
+    transaction.Rollback();
+    return Fail(request, static_cast<HttpStatus>(409), "duplicate_submission",
+                "Такая же работа уже сдана: файл совпадает с предыдущей "
+                "отправкой. Измените работу и отправьте снова.");
+  }
+
   const auto row =
       transaction
-          .Execute(kUpsertSubmission, student, assignment_id, filename, size)
+          .Execute(kUpsertSubmission, student, assignment_id, filename, size,
+                   content_sha256)
           .AsSingleRow<std::tuple<std::int64_t, std::int32_t, std::string>>(
               userver::storages::postgres::kRowTag);
   const std::int64_t id = std::get<0>(row);
