@@ -5,17 +5,30 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>ВышBuild</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700;800&family=JetBrains+Mono:wght@300;800&display=swap"
+        rel="stylesheet">
     <style>
         :root {
-            --bg: #0b0f14;
-            --panel: #121820;
-            --line: #263040;
-            --fg: #d5dde8;
-            --dim: #8b97a8;
-            --green: #3fb950;
-            --red: #f85149;
-            --yellow: #e3b341;
-            --blue: #58a6ff;
+            --font: "Montserrat", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+            --mono: "JetBrains Mono", "Fira Code", Consolas, "DejaVu Sans Mono", monospace;
+            --font-brand: "JetBrains Mono", "Fira Code", Consolas, "DejaVu Sans Mono", monospace;
+
+            --navy: #102D69;
+            --lime: #DCFF05;
+            --page: #C6A6E0;
+            /* #EEF1F7; */
+            --window: #3B3B3B;
+            --card: #5B5959;
+            --text: #F2F2F2;
+            --text-dim: rgba(242, 242, 242, .75);
+            --line: rgba(255, 255, 255, .22);
+
+            --ok: #C4E400;
+            --warn: #FFB020;
+            --err: #FF6B6B;
         }
 
         * {
@@ -24,62 +37,204 @@
 
         body {
             margin: 0;
-            background: var(--bg);
-            color: var(--fg);
-            font: 15px/1.5 "JetBrains Mono", "Fira Code", Consolas, "DejaVu Sans Mono", monospace;
+            min-height: 100vh;
+            font-family: var(--font);
+            font-size: 16px;
+            line-height: 1.5;
+            color: var(--navy);
+            background-color: var(--page);
+            background-image:
+                radial-gradient(460px 340px at 78% 38%, rgba(196, 228, 0, .50), transparent 70%),
+                radial-gradient(560px 420px at 18% 82%, rgba(70, 125, 232, .38), transparent 70%),
+                radial-gradient(380px 300px at 88% 92%, rgba(255, 86, 137, .22), transparent 70%);
+            background-attachment: fixed;
         }
 
         main {
-            max-width: 860px;
+            max-width: 900px;
             margin: 0 auto;
-            padding: 32px 20px 60px;
+            padding: 36px 24px 72px;
         }
 
-        h1 {
-            font-size: 30px;
-            margin: 0 0 4px;
+        /* ---------- Шапка ---------- */
+        .brand {
+            margin-bottom: 36px;
+            font-family: var(--font-brand);
         }
 
-        h1 span {
-            color: var(--green);
+        .logo {
+            margin: 0;
+            font-size: clamp(36px, 7vw, 56px);
+            line-height: 1.05;
+            font-weight: 800;
+            letter-spacing: .01em;
+        }
+
+        .logo .a {
+            color: var(--navy);
+            margin-right: .14em;
+        }
+
+        .logo .b {
+            color: var(--lime);
+        }
+
+        .slogan {
+            margin: 6px 0 0;
+            font-size: clamp(16px, 2.6vw, 22px);
+            font-weight: 300;
+            color: var(--navy);
+        }
+
+        /* ---------- Основное окно (liquid glass) ---------- */
+        .card {
+            margin-bottom: 22px;
+            padding: 32px;
+            border-radius: 28px;
+            color: var(--text);
+            background: rgba(59, 59, 59, .58);
+            -webkit-backdrop-filter: blur(18px) saturate(140%);
+            backdrop-filter: blur(18px) saturate(140%);
+            border: 1px solid var(--line);
+            box-shadow: 0 10px 40px rgba(16, 45, 105, .25), inset 0 1px 0 rgba(255, 255, 255, .28);
+        }
+
+        @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+            .card {
+                background: var(--window);
+            }
         }
 
         h2 {
-            font-size: 18px;
             margin: 0 0 8px;
+            font-size: 30px;
+            font-weight: 700;
+            color: var(--text);
         }
 
-        .tagline {
-            color: var(--dim);
-            margin-bottom: 28px;
+        .hint {
+            margin-top: 6px;
+            font-size: 14px;
+            font-weight: 300;
+            color: var(--text-dim);
         }
 
-        .card {
-            background: var(--panel);
-            border: 1px solid var(--line);
-            border-radius: 12px;
-            padding: 22px;
-            margin-bottom: 18px;
-        }
-
+        /* ---------- Выбор роли ---------- */
         .roles {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 16px;
+            gap: 20px;
+            margin-top: 20px;
         }
 
+        .role-btn {
+            padding: 30px 24px;
+            text-align: left;
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text);
+            background: var(--card);
+            border: 1px solid transparent;
+            border-radius: 20px;
+            transition: transform .15s, box-shadow .15s, border-color .15s;
+        }
+
+        .role-btn small {
+            display: block;
+            margin-top: 8px;
+            font-size: 14px;
+            font-weight: 300;
+            color: var(--text-dim);
+        }
+
+        .role-btn:hover {
+            transform: translateY(-3px);
+            border-color: var(--lime);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, .35);
+        }
+
+        /* ---------- Формы ---------- */
+        label {
+            display: block;
+            margin: 18px 0 6px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-dim);
+        }
+
+        input,
+        select {
+            width: 100%;
+            font: inherit;
+            color: var(--text);
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 12px 14px;
+            outline: none;
+            transition: border-color .15s, box-shadow .15s;
+        }
+
+        input::placeholder {
+            color: rgba(242, 242, 242, .55);
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--lime);
+            box-shadow: 0 0 0 3px rgba(196, 228, 0, .25);
+        }
+
+        select option {
+            background: var(--window);
+            color: var(--text);
+        }
+
+        input[type="file"]::file-selector-button {
+            font: inherit;
+            font-weight: 700;
+            margin-right: 14px;
+            padding: 8px 14px;
+            color: var(--text);
+            background: transparent;
+            border: 1.5px solid var(--text);
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        /* ---------- Кнопки ---------- */
         button {
             font: inherit;
+            font-weight: 700;
             cursor: pointer;
-            color: var(--fg);
-            background: #1a2330;
-            border: 1px solid var(--line);
-            border-radius: 10px;
-            padding: 12px 16px;
         }
 
-        button:hover:not(:disabled) {
-            border-color: var(--green);
+        .primary,
+        .secondary {
+            padding: 12px 24px;
+            border-radius: 14px;
+            transition: filter .15s, transform .15s, background .15s;
+        }
+
+        .primary {
+            color: var(--navy);
+            background: var(--lime);
+            border: 0;
+        }
+
+        .primary:hover:not(:disabled) {
+            filter: brightness(1.07);
+            transform: translateY(-1px);
+        }
+
+        .secondary {
+            color: var(--text);
+            background: transparent;
+            border: 1.5px solid var(--text);
+        }
+
+        .secondary:hover:not(:disabled) {
+            background: rgba(242, 242, 242, .12);
         }
 
         button:disabled {
@@ -87,104 +242,65 @@
             cursor: not-allowed;
         }
 
-        button.primary {
-            background: #1f6f3a;
-            border-color: #2ea043;
-        }
-
-        .role-btn {
-            padding: 28px 16px;
-            font-size: 18px;
-            text-align: left;
-        }
-
-        .role-btn small {
-            display: block;
-            color: var(--dim);
-            font-size: 13px;
-            margin-top: 6px;
-        }
-
-        label {
-            display: block;
-            margin: 14px 0 6px;
-            color: var(--dim);
-            font-size: 13px;
-        }
-
-        input,
-        select {
-            width: 100%;
-            font: inherit;
-            color: var(--fg);
-            background: #0d131b;
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            padding: 10px 12px;
-        }
-
-        .box {
-            margin-top: 12px;
-            padding: 10px 12px;
-            border-radius: 8px;
-            border: 1px solid var(--yellow);
-            color: var(--yellow);
-            background: rgba(227, 179, 65, .08);
-        }
-
-        .box.err {
-            border-color: var(--red);
-            color: var(--red);
-            background: rgba(248, 81, 73, .08);
-        }
-
-        .box.ok {
-            border-color: var(--green);
-            color: var(--green);
-            background: rgba(63, 185, 80, .08);
-        }
-
         .row {
             display: flex;
-            gap: 10px;
-            margin-top: 18px;
+            gap: 12px;
+            margin-top: 24px;
             flex-wrap: wrap;
         }
 
-        .hint {
-            color: var(--dim);
-            font-size: 13px;
-            margin-top: 6px;
+        /* ---------- Уведомления ---------- */
+        .box {
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            border: 1px solid var(--warn);
+            color: var(--warn);
+            background: rgba(255, 176, 32, .12);
         }
 
+        .box.err {
+            border-color: var(--err);
+            color: var(--err);
+            background: rgba(255, 107, 107, .12);
+        }
+
+        .box.ok {
+            border-color: var(--ok);
+            color: var(--ok);
+            background: rgba(196, 228, 0, .12);
+        }
+
+        /* ---------- Терминал ---------- */
         pre.term {
-            background: #05080c;
-            border: 1px solid var(--line);
-            border-radius: 10px;
-            padding: 16px;
+            margin: 14px 0 0;
+            min-height: 100px;
+            padding: 18px;
             overflow: auto;
             white-space: pre;
+            font-family: var(--mono);
             font-size: 13px;
             line-height: 1.45;
-            color: #c9d1d9;
-            min-height: 100px;
-            margin: 0;
+            color: #E6E6E6;
+            background: #121212;
+            border: 1px solid var(--line);
+            border-radius: 16px;
         }
 
         pre.term .g {
-            color: #3fb950;
+            color: #C4E400;
         }
 
         pre.term .r {
-            color: #f85149;
+            color: #FF6B6B;
         }
 
         pre.term .b {
-            color: #58a6ff;
+            color: #7CB8FF;
         }
 
         pre.term .d {
-            color: #6e7b8b;
+            color: #8A8A8A;
         }
 
         [hidden] {
@@ -195,20 +311,26 @@
             .roles {
                 grid-template-columns: 1fr;
             }
+
+            .card {
+                padding: 22px;
+            }
         }
     </style>
 </head>
 
 <body>
     <main>
-        <h1>Выш<span>Build</span></h1>
-        <div class="tagline">Если зелёное — можно спать.</div>
+        <header class="brand">
+            <h1 class="logo"><span class="a">Выш</span><span class="b">Build</span></h1>
+            <div class="slogan">Здоровья Вам и зеленого CI</div>
+        </header>
 
         <section id="screen-role" class="screen">
             <div class="card">
                 <h2>Кто вы?</h2>
                 <div class="hint">Регистрации нет — просто выберите роль.</div>
-                <div class="roles" style="margin-top:16px">
+                <div class="roles">
                     <button class="role-btn" id="role-student">Студент<small>загрузить работу на
                             проверку</small></button>
                     <button class="role-btn" id="role-teacher">Преподаватель<small>посмотреть отчёты по
@@ -238,7 +360,7 @@
                 <div class="box ok" id="send-ok" hidden></div>
                 <div class="row">
                     <button class="primary" id="send" disabled>Отправить на проверку</button>
-                    <button id="student-back">← К выбору роли</button>
+                    <button class="secondary" id="student-back">← К выбору роли</button>
                 </div>
             </div>
             <div class="card" id="student-report-card" hidden>
@@ -261,7 +383,7 @@
                 <div class="box err" id="teacher-error" hidden></div>
                 <div class="row">
                     <button class="primary" id="load-reports">Показать отчёты</button>
-                    <button id="teacher-back">← К выбору роли</button>
+                    <button class="secondary" id="teacher-back">← К выбору роли</button>
                 </div>
             </div>
             <div class="card" id="teacher-report-card" hidden>
@@ -338,9 +460,12 @@
                 const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: file });
                 const data = await resp.json().catch(() => null);
                 if (!resp.ok) {
+                    const duplicate = resp.status === 409;
                     const box = $('send-error');
                     box.hidden = false;
-                    box.textContent = '✖ ' + (data && data.message ? data.message : 'Ошибка ' + resp.status);
+                    box.className = duplicate ? 'box' : 'box err';
+                    box.textContent = (duplicate ? '⚠ ' : '✖ ')
+                        + (data && data.message ? data.message : 'Ошибка ' + resp.status);
                 } else {
                     const replaced = data.submission && data.submission.replaced;
                     const box = $('send-ok');
@@ -354,9 +479,8 @@
             } catch (e) {
                 const box = $('send-error');
                 box.hidden = false;
-                box.className = resp.status === 409 ? 'box' : 'box err';
-                const icon = resp.status === 409 ? '⚠ ' : '✖ ';
-                box.textContent = icon + (data && data.message ? data.message : 'Ошибка ' + resp.status);
+                box.className = 'box err';
+                box.textContent = '✖ Сервер недоступен. Попробуйте позже.';
             } finally {
                 $('send').textContent = 'Отправить на проверку';
                 refreshForm();
