@@ -50,6 +50,32 @@ class IndexHandler final : public userver::server::handlers::HttpHandlerBase {
   std::string html_;
 };
 
+class DocsHandler final : public userver::server::handlers::HttpHandlerBase {
+ public:
+  static constexpr std::string_view kName = "handler-docs";
+  DocsHandler(const userver::components::ComponentConfig& config,
+              const userver::components::ComponentContext& context);
+  std::string HandleRequest(
+      userver::server::http::HttpRequest& request,
+      userver::server::request::RequestContext&) const override;
+
+ private:
+  std::string html_;
+};
+
+class OpenApiHandler final : public userver::server::handlers::HttpHandlerBase {
+ public:
+  static constexpr std::string_view kName = "handler-openapi";
+  OpenApiHandler(const userver::components::ComponentConfig& config,
+                 const userver::components::ComponentContext& context);
+  std::string HandleRequest(
+      userver::server::http::HttpRequest& request,
+      userver::server::request::RequestContext&) const override;
+
+ private:
+  std::string yaml_;
+};
+
 class HealthHandler final : public GatewayHandlerBase {
  public:
   static constexpr std::string_view kName = "handler-health";

@@ -12,6 +12,8 @@ int main(int argc, char* argv[]) {
   const auto component_list =
       userver::components::MinimalServerComponentList()
           .Append<vyshbuild::gateway::IndexHandler>()
+          .Append<vyshbuild::gateway::DocsHandler>()
+          .Append<vyshbuild::gateway::OpenApiHandler>()
           .Append<vyshbuild::gateway::HealthHandler>()
           .Append<vyshbuild::gateway::SubmitHandler>()
           .Append<vyshbuild::gateway::ReportsJsonHandler>()

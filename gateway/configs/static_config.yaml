@@ -30,6 +30,14 @@ components_manager:
       path: /
       method: GET
       task_processor: main-task-processor
+    handler-docs:
+      path: /docs
+      method: GET
+      task_processor: main-task-processor
+    handler-openapi:
+      path: /openapi.yaml
+      method: GET
+      task_processor: main-task-processor
     handler-health:
       path: /health
       method: GET

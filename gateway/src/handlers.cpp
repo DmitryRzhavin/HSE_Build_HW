@@ -106,6 +106,14 @@ Upstream Unreachable(const std::exception& ex) {
   return up;
 }
 
+std::string ReadStaticFile(const std::string& name) {
+  const std::string path = EnvOr("STATIC_DIR", "/app/static") + "/" + name;
+  std::ifstream in(path, std::ios::binary);
+  if (!in) throw std::runtime_error("cannot open " + path);
+  return std::string(std::istreambuf_iterator<char>(in),
+                     std::istreambuf_iterator<char>());
+}
+
 }  // namespace
 
 // ---------------- GatewayHandlerBase ----------------
@@ -172,6 +180,32 @@ std::string IndexHandler::HandleRequest(
   request.GetHttpResponse().SetContentType(
       userver::http::ContentType{"text/html; charset=utf-8"});
   return html_;
+}
+
+// ---------------- GET /docs, GET /openapi.yaml ----------------
+
+DocsHandler::DocsHandler(const userver::components::ComponentConfig& config,
+                         const userver::components::ComponentContext& context)
+    : HttpHandlerBase(config, context), html_(ReadStaticFile("docs.html")) {}
+
+std::string DocsHandler::HandleRequest(
+    HttpRequest& request, userver::server::request::RequestContext&) const {
+  request.GetHttpResponse().SetContentType(
+      userver::http::ContentType{"text/html; charset=utf-8"});
+  return html_;
+}
+
+OpenApiHandler::OpenApiHandler(
+    const userver::components::ComponentConfig& config,
+    const userver::components::ComponentContext& context)
+    : HttpHandlerBase(config, context),
+      yaml_(ReadStaticFile("openapi.yaml")) {}
+
+std::string OpenApiHandler::HandleRequest(
+    HttpRequest& request, userver::server::request::RequestContext&) const {
+  request.GetHttpResponse().SetContentType(
+      userver::http::ContentType{"application/yaml; charset=utf-8"});
+  return yaml_;
 }
 
 // ---------------- GET /health ----------------

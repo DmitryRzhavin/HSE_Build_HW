@@ -1,0 +1,626 @@
+{
+    "info": {
+        "name": "ВышBuild API",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        "description": "Gateway (основной API) и прямые вызовы Store/Analyze для отладки. Перед запуском выберите .zip в запросах с Body binary."
+    },
+    "item": [
+        {
+            "name": "Gateway (public API)",
+            "item": [
+                {
+                    "name": "Health",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/health",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "health"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('status 200', () => pm.response.to.have.status(200));",
+                                    "pm.test('gateway ok', () => pm.expect(pm.response.json().gateway).to.eql('ok'));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Submit work (student)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/zip"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/submissions?student={{student}}&assignment_id={{assignmentId}}&filename=hw.zip",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "submissions"
+                            ],
+                            "query": [
+                                {
+                                    "key": "student",
+                                    "value": "{{student}}"
+                                },
+                                {
+                                    "key": "assignment_id",
+                                    "value": "{{assignmentId}}"
+                                },
+                                {
+                                    "key": "filename",
+                                    "value": "hw.zip"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "file",
+                            "file": {}
+                        },
+                        "description": "В Body → binary выберите файл .zip (например, архив с main.cpp и README.md)."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('201 or 200', () => pm.expect([200,201]).to.include(pm.response.code));",
+                                    "const j = pm.response.json();",
+                                    "pm.test('has submission and report', () => { pm.expect(j.submission).to.exist; pm.expect(j.report).to.exist; });",
+                                    "pm.collectionVariables.set('submissionId', j.submission.submission_id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Submit work again (replace)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/zip"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/submissions?student={{student}}&assignment_id={{assignmentId}}&filename=hw-v2.zip",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "submissions"
+                            ],
+                            "query": [
+                                {
+                                    "key": "student",
+                                    "value": "{{student}}"
+                                },
+                                {
+                                    "key": "assignment_id",
+                                    "value": "{{assignmentId}}"
+                                },
+                                {
+                                    "key": "filename",
+                                    "value": "hw-v2.zip"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "file",
+                            "file": {}
+                        },
+                        "description": "В Body → binary выберите файл .zip (например, архив с main.cpp и README.md). Повторная сдача заменяет предыдущую."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('status 200', () => pm.response.to.have.status(200));",
+                                    "pm.test('replaced', () => pm.expect(pm.response.json().submission.replaced).to.eql(true));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Submit invalid extension",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/zip"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/submissions?student={{student}}&assignment_id={{assignmentId}}&filename=hw.txt",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "submissions"
+                            ],
+                            "query": [
+                                {
+                                    "key": "student",
+                                    "value": "{{student}}"
+                                },
+                                {
+                                    "key": "assignment_id",
+                                    "value": "{{assignmentId}}"
+                                },
+                                {
+                                    "key": "filename",
+                                    "value": "hw.txt"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "file",
+                            "file": {}
+                        },
+                        "description": "В Body → binary выберите файл .zip (например, архив с main.cpp и README.md)."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('400 invalid_extension', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().error).to.eql('invalid_extension'); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Submit empty file",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/zip"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/submissions?student={{student}}&assignment_id={{assignmentId}}&filename=empty.zip",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "submissions"
+                            ],
+                            "query": [
+                                {
+                                    "key": "student",
+                                    "value": "{{student}}"
+                                },
+                                {
+                                    "key": "assignment_id",
+                                    "value": "{{assignmentId}}"
+                                },
+                                {
+                                    "key": "filename",
+                                    "value": "empty.zip"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "file",
+                            "file": {}
+                        },
+                        "description": "В Body → binary выберите пустой файл (0 байт) с именем empty.zip."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('400 empty_file', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().error).to.eql('empty_file'); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Reports by assignment (JSON, teacher)",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/assignments/{{assignmentId}}/reports",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "assignments",
+                                "{{assignmentId}}",
+                                "reports"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('status 200', () => pm.response.to.have.status(200));",
+                                    "const j = pm.response.json();",
+                                    "pm.test('summary is consistent', () => pm.expect(j.passed + j.failed).to.eql(j.total));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Reports by assignment (terminal view)",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/assignments/{{assignmentId}}/reports/text",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "assignments",
+                                "{{assignmentId}}",
+                                "reports",
+                                "text"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('status 200', () => pm.response.to.have.status(200));",
+                                    "pm.test('terminal header', () => pm.expect(pm.response.text()).to.include('vyshbuild report'));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Report of one student (terminal view)",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/assignments/{{assignmentId}}/reports/text?student={{student}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "assignments",
+                                "{{assignmentId}}",
+                                "reports",
+                                "text"
+                            ],
+                            "query": [
+                                {
+                                    "key": "student",
+                                    "value": "{{student}}"
+                                }
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('status 200', () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Store (internal)",
+            "item": [
+                {
+                    "name": "Store health",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{storeUrl}}/health",
+                            "host": [
+                                "{{storeUrl}}"
+                            ],
+                            "path": [
+                                "health"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('status 200', () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Store: put file",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/zip"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{storeUrl}}/files?student={{student}}&assignment_id={{assignmentId}}&filename=hw.zip",
+                            "host": [
+                                "{{storeUrl}}"
+                            ],
+                            "path": [
+                                "files"
+                            ],
+                            "query": [
+                                {
+                                    "key": "student",
+                                    "value": "{{student}}"
+                                },
+                                {
+                                    "key": "assignment_id",
+                                    "value": "{{assignmentId}}"
+                                },
+                                {
+                                    "key": "filename",
+                                    "value": "hw.zip"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "file",
+                            "file": {}
+                        },
+                        "description": "В Body → binary выберите файл .zip (например, архив с main.cpp и README.md)."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('200 or 201', () => pm.expect([200,201]).to.include(pm.response.code));",
+                                    "pm.collectionVariables.set('submissionId', pm.response.json().submission_id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Store: get file",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{storeUrl}}/files/{{submissionId}}",
+                            "host": [
+                                "{{storeUrl}}"
+                            ],
+                            "path": [
+                                "files",
+                                "{{submissionId}}"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('status 200', () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Analyze (internal)",
+            "item": [
+                {
+                    "name": "Analyze health",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{analyzeUrl}}/health",
+                            "host": [
+                                "{{analyzeUrl}}"
+                            ],
+                            "path": [
+                                "health"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('status 200', () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Analyze: run analysis",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{analyzeUrl}}/analyze",
+                            "host": [
+                                "{{analyzeUrl}}"
+                            ],
+                            "path": [
+                                "analyze"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"submission_id\": {{submissionId}},\n  \"student\": \"{{student}}\",\n  \"assignment_id\": \"{{assignmentId}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('200 or 201', () => pm.expect([200,201]).to.include(pm.response.code));",
+                                    "pm.test('has status', () => pm.expect(['SUCCESS','FAILED']).to.include(pm.response.json().status));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Analyze: reports list",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{analyzeUrl}}/assignments/{{assignmentId}}/reports",
+                            "host": [
+                                "{{analyzeUrl}}"
+                            ],
+                            "path": [
+                                "assignments",
+                                "{{assignmentId}}",
+                                "reports"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('status 200', () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Analyze: one report",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{analyzeUrl}}/reports?student={{student}}&assignment_id={{assignmentId}}",
+                            "host": [
+                                "{{analyzeUrl}}"
+                            ],
+                            "path": [
+                                "reports"
+                            ],
+                            "query": [
+                                {
+                                    "key": "student",
+                                    "value": "{{student}}"
+                                },
+                                {
+                                    "key": "assignment_id",
+                                    "value": "{{assignmentId}}"
+                                }
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('status 200', () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://localhost:8080"
+        },
+        {
+            "key": "storeUrl",
+            "value": "http://localhost:8081"
+        },
+        {
+            "key": "analyzeUrl",
+            "value": "http://localhost:8082"
+        },
+        {
+            "key": "assignmentId",
+            "value": "HW-3"
+        },
+        {
+            "key": "student",
+            "value": "Ivanov"
+        },
+        {
+            "key": "submissionId",
+            "value": "1"
+        }
+    ]
+}

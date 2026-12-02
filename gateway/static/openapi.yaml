@@ -1,0 +1,230 @@
+openapi: 3.0.3
+info:
+  title: ВышBuild API
+  version: 1.0.0
+  description: |
+    Публичный API Gateway сервиса ВышBuild (проверка сдач домашних работ «на сборку»).
+    Gateway синхронно вызывает File Storing Service (Store) и File Analysis Service (Analyze).
+    Авторизации нет: роли студента и преподавателя различаются только сценарием использования.
+servers:
+  - url: http://localhost:8080
+    description: Локальный запуск через docker compose up
+tags:
+  - name: Student
+    description: Сдача работы
+  - name: Teacher
+    description: Просмотр отчётов
+  - name: System
+    description: Служебные эндпоинты
+paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Состояние Gateway, Store и Analyze
+      responses:
+        '200':
+          description: Статусы сервисов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /submissions:
+    post:
+      tags: [Student]
+      summary: Сдать работу (сохранить архив и запустить анализ)
+      description: |
+        Gateway сохраняет архив в Store, затем синхронно вызывает Analyze.
+        Повторная сдача того же студента по тому же заданию безвозвратно заменяет
+        предыдущий файл и отчёт. Допустимы только .zip размером от 1 байта до 50 МБ.
+      parameters:
+        - name: student
+          in: query
+          required: true
+          description: Кто сдаёт (до 100 символов)
+          schema: { type: string, maxLength: 100 }
+          example: Ivanov
+        - name: assignment_id
+          in: query
+          required: true
+          description: Идентификатор задания (до 50 символов)
+          schema: { type: string, maxLength: 50 }
+          example: HW-3
+        - name: filename
+          in: query
+          required: true
+          description: Имя загружаемого файла, расширение .zip
+          schema: { type: string }
+          example: hw.zip
+      requestBody:
+        required: true
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '201':
+          description: Первая сдача принята и проверена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmitResult'
+        '200':
+          description: Повторная сдача, предыдущая версия заменена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmitResult'
+        '400':
+          description: Некорректные параметры или файл (расширение, пустой файл, не zip)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Файл больше 50 МБ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Нижестоящий сервис вернул неожиданный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: |
+            Store недоступен (store_unavailable, файл не сохранён) или
+            Analyze недоступен (analyze_unavailable, файл сохранён, отчёта нет)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /assignments/{assignment_id}/reports:
+    get:
+      tags: [Teacher]
+      summary: Отчёты по всем сдачам задания (JSON)
+      parameters:
+        - $ref: '#/components/parameters/AssignmentId'
+      responses:
+        '200':
+          description: Сводка и список отчётов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportList'
+        '502':
+          description: Analyze вернул ошибку
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Analyze недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /assignments/{assignment_id}/reports/text:
+    get:
+      tags: [Teacher]
+      summary: Отчёты по заданию в виде терминального документа
+      parameters:
+        - $ref: '#/components/parameters/AssignmentId'
+        - name: student
+          in: query
+          required: false
+          description: Показать только отчёт этого студента
+          schema: { type: string }
+      responses:
+        '200':
+          description: Текстовый отчёт
+          content:
+            text/plain:
+              schema: { type: string }
+        '502':
+          description: Analyze вернул ошибку
+          content:
+            text/plain:
+              schema: { type: string }
+        '503':
+          description: Analyze недоступен
+          content:
+            text/plain:
+              schema: { type: string }
+components:
+  parameters:
+    AssignmentId:
+      name: assignment_id
+      in: path
+      required: true
+      schema: { type: string }
+      example: HW-3
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string, example: store_unavailable }
+        message: { type: string }
+        submission:
+          $ref: '#/components/schemas/Submission'
+    Health:
+      type: object
+      properties:
+        gateway: { type: string, example: ok }
+        store: { type: string, enum: [up, down] }
+        analyze: { type: string, enum: [up, down] }
+        status: { type: string, enum: [ok, degraded] }
+    Submission:
+      type: object
+      properties:
+        submission_id: { type: integer, format: int64, example: 1 }
+        student: { type: string }
+        assignment_id: { type: string }
+        filename: { type: string }
+        size_bytes: { type: integer, format: int64 }
+        version: { type: integer, description: Номер попытки сдачи }
+        submitted_at: { type: string, format: date-time }
+        replaced: { type: boolean }
+    Check:
+      type: object
+      properties:
+        name: { type: string, example: main_function_found }
+        passed: { type: boolean }
+        message: { type: string }
+    Report:
+      type: object
+      properties:
+        student: { type: string }
+        assignment_id: { type: string }
+        submission_id: { type: integer, format: int64 }
+        success: { type: boolean, description: Флаг «собралось / не собралось» }
+        status: { type: string, enum: [SUCCESS, FAILED] }
+        version: { type: integer }
+        analyzed_at: { type: string, format: date-time }
+        files_total: { type: integer }
+        cpp_files: { type: integer }
+        main_file: { type: string }
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Check'
+    SubmitResult:
+      type: object
+      properties:
+        submission:
+          $ref: '#/components/schemas/Submission'
+        report:
+          $ref: '#/components/schemas/Report'
+    ReportList:
+      type: object
+      properties:
+        assignment_id: { type: string }
+        total: { type: integer }
+        passed: { type: integer }
+        failed: { type: integer }
+        reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/Report'
