@@ -1,0 +1,48 @@
+components_manager:
+  task_processors:
+    main-task-processor:
+      worker_threads: 2
+    fs-task-processor:
+      worker_threads: 2
+  default_task_processor: main-task-processor
+
+  components:
+    server:
+      listener:
+        port: 8080
+        task_processor: main-task-processor
+    logging:
+      fs-task-processor: fs-task-processor
+      loggers:
+        default:
+          file_path: '@stderr'
+          level: info
+          overflow_behavior: discard
+    dns-client:
+      fs-task-processor: fs-task-processor
+    testsuite-support:
+    http-client-middleware-pipeline:
+    http-client-core:
+      fs-task-processor: fs-task-processor
+    http-client:
+    analyze-database:
+      dbconnection: 'postgresql://vyshbuild:vyshbuild@postgres:5432/analyze_db'
+      blocking_task_processor: fs-task-processor
+      dns_resolver: async
+
+    handler-health:
+      path: /health
+      method: GET
+      task_processor: main-task-processor
+    handler-analyze:
+      path: /analyze
+      method: POST
+      task_processor: main-task-processor
+    handler-report-list:
+      path: /assignments/{assignment_id}/reports
+      method: GET
+      task_processor: main-task-processor
+    handler-report-one:
+      path: /reports
+      method: GET
+      task_processor: main-task-processor
